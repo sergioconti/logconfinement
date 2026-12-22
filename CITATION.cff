@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper given under preferred-citation."
+title: "Lean 4 formalization of \"Logarithmic lower bounds for confined thin elastic sheets\""
+type: software
+authors:
+  - family-names: Conti
+    given-names: Sergio
+    affiliation: "Universität Bonn"
+    orcid: "https://orcid.org/0000-0001-7987-9174"
+  - family-names: Dondl
+    given-names: Patrick
+    affiliation: "Universität Freiburg"
+    orcid: "https://orcid.org/0000-0003-3035-7230"
+repository-code: "https://github.com/sergioconti/logconfinement"
+license: Apache-2.0
+version: "1"
+date-released: "2026-12-22"
+keywords:
+  - thin elastic sheets
+  - confinement
+  - d-cones
+  - energy scaling
+  - nonlinear plate theory
+  - calculus of variations
+  - Lean 4
+  - Mathlib
+preferred-citation:
+  type: article
+  title: "Logarithmic lower bounds for confined thin elastic sheets"
+  authors:
+    - family-names: Conti
+      given-names: Sergio
+      orcid: "https://orcid.org/0000-0001-7987-9174"
+    - family-names: Dondl
+      given-names: Patrick
+      orcid: "https://orcid.org/0000-0003-3035-7230"
+  year: 2026

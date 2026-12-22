@@ -1,0 +1,32 @@
+name = "logconfinement"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["LogConfinement"]
+# Reuse Lake's machine-wide artifact cache.
+enableArtifactCache = true
+allowNonModules = true
+platformIndependent = true
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+# The Lean formalization of [CC] (S. Conti, P. Dondl, A logarithmic lower bound for clamped conical
+# sheets, arXiv:2612.00263, version 2): iterated mollification, the Carleson bound for the created
+# charge, the moments of the local variance, the upper bound for the cone, the reduction of
+# three-dimensional elasticity to plates. It brings Mathlib and `rigidity`.
+[[require]]
+name = "clampedcone"
+git = "https://github.com/sergioconti/clampedcones"
+rev = "v2"
+
+# Mathlib last, so that its versions of the shared dependencies take precedence.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "LogConfinement"

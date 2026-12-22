@@ -1,0 +1,495 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amsthm,amsfonts,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{longtable,array}
+\usepackage{hyperref}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dist}{\mathrm{dist}}
+\newcommand{\Id}{\mathrm{Id}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\lean}[1]{\texttt{\detokenize{#1}}}
+\title{Lean formalization of\\ \emph{Logarithmic lower bounds for confined thin elastic sheets}\\[2mm]
+\large The formalized statements, the structure of the proof,\\ and the deviations from the paper}
+\author{Companion to the repository \texttt{logconfinement}}
+\date{December 2026}
+% long Lean names cannot be hyphenated: allow wider spaces instead of overfull lines
+\sloppy
+\begin{document}
+\maketitle
+
+\section{Overview}
+
+The repository formalizes the results of S.~Conti and P.~Dondl, \emph{Logarithmic lower bounds
+for confined thin elastic sheets} (2026), called \emph{the paper} below; the numbers of results
+refer to it. The paper will appear on arXiv and/or cvgmt.sns.it soon; the precise reference will
+be inserted in a revised version of this document.
+It builds on the formalization of
+\begin{itemize}
+\item[{[CC]}] S.~Conti, P.~Dondl, \emph{A logarithmic lower bound for clamped conical sheets},
+preprint (2026), arXiv:2612.00263, version~2,
+\end{itemize}
+whose code (\url{https://github.com/sergioconti/clampedcones}, tag \lean{v2}) is a dependency;
+for Sobolev spaces it uses the library \lean{rigidity}
+(\url{https://github.com/sergioconti/rigidity}), whose Sobolev part builds on the Lean project
+DeGiorgi by S.~Armstrong and J.~Kempe (arXiv:2604.05984).
+
+To see what is proved, three files suffice: \lean{LogConfinement/StatementSmooth.lean} (competitors
+of class $C^2$), \lean{LogConfinement/StatementSobolev.lean} (competitors in $W^{2,2}$) and
+\lean{LogConfinement/StatementThreeD.lean} (three-dimensional elasticity). They import only Mathlib and define every notion they use. Section~\ref{sec:statements} restates them
+in mathematical notation. The Lean files cite the results of the paper by name, not by number.
+
+Throughout, $B_1\subset\R^2$ is the unit disk, $\partial B_1$ is parametrized by
+$\theta\mapsto(\cos\theta,\sin\theta)$, and
+\[
+E_h(u)=\int_{B_1}\dist^2(Du,O(2,3))+h^2|D^2u|^2\,dx
+\]
+is the plate energy (\lean{plateEnergy}), with the Frobenius norm. In Lean the coordinates of
+$\R^3$ are indexed $0,1,2$; here they are $1,2,3$, as in the paper, and $u'=(u_1,u_2)$.
+
+\section{The statements}\label{sec:statements}
+
+\subsection{Competitors of class $C^2$}
+
+In \lean{StatementSmooth.lean} (namespace \lean{LogConfinementSmooth}), a competitor is a map
+$u:\R^2\to\R^3$ of class $C^2$ on an open set containing $\overline B_1$ (\lean{IsC2Disk 1 u}).
+Lower bounds hold for $h\in(0,1]$, upper bounds for $h\in(0,\frac12]$.
+
+\medskip
+\noindent\textbf{Lower bounds.}
+\begin{description}
+\item[\lean{ConfinementScaling} (Theorem 2.1).] For every $r\in(0,1)$ there is $c>0$ such that
+$E_h(u)\ge c\,h^2\log\frac1h$ for all $a\in\R^3$, $h\in(0,1]$ and $u$ with $|u-a|\le r$ on
+$\partial B_1$.
+\item[\lean{ConfinementInterpolation} (inequality (2.1)).] For every $r\in(0,1)$ there are $c>0$,
+$K$ such that every $u$ with $|u-a|\le r$ on $\partial B_1$ has
+$M^2:=\int_{B_1}\dist^2(Du,O(2,3))\,dx>0$ and
+$\int_{B_1}|D^2u|^2\,dx\ge c\log\frac1{M^2}-K$. (The paper writes $c\log\frac1M-C$; the two forms
+differ by a factor $2$ in $c$.)
+\item[\lean{ConfinedDiscScaling} (Theorem 2.2).] For every $r\in(0,1)$ there is $c>0$ such that
+$E_h(u)\ge c\,h^2\log\frac1h$ for all $h\in(0,1]$ and $u$ with $|u|\le r$ on $\overline B_1$;
+that is, $m(r,h)\ge c\,h^2\log\frac1h$.
+\item[\lean{DirichletConeScaling} (Theorem 2.3, with the upper bound).] Let
+$\Gamma:\R\to\R^3$ be of class $C^2$, $2\pi$-periodic, with $|\Gamma|=|\Gamma'|=1$ and
+$\kappa_g=\Gamma''\cdot(\Gamma\times\Gamma')\not\equiv0$. There is $c>0$ such that
+$E_h(u)\ge c\,h^2\log\frac1h$ for all $h\in(0,1]$ and $u$ with $u(\cos\theta,\sin\theta)=\Gamma(\theta)$;
+and there is $C$ such that for every $h\in(0,1]$ some such $u$ has
+\[
+E_h(u)\le\Big(\int_0^{2\pi}|\Gamma''+\Gamma|^2\,d\theta\Big)h^2\log\frac1h+Ch^2,
+\qquad |\Gamma''+\Gamma|=|\kappa_g| .
+\]
+\item[\lean{CylinderScaling} (Theorem 2.5(i), indented sheets).] For every $r\in(0,1)$ there is $c>0$ such that
+$E_h(u)\ge c\,h^2\log\frac1h$ if $|u'|\le r$ and $u_3\ge u_3(0)$ on $\partial B_1$.
+\item[\lean{PushedSheetScaling} (Theorem 2.5(ii), indented sheets).] For every $\ell\in(0,1)$ there is $c>0$ such
+that $E_h(u)\ge c\,h^2\log\frac1h$ if $u_3\ge u_3(0)+\ell$ on $\partial B_1$.
+\end{description}
+
+\noindent\textbf{Upper bounds.}
+\begin{description}
+\item[\lean{ConfinedDiscUpperBound} (Lemma 2.6).] There is $C>0$ such that for all
+$r\in(\frac12,1)$ and $h\in(0,\frac12]$ some $u$ with $|u|<r$ on $\overline B_1$ has
+$E_h(u)\le\frac{C}{r-1/2}h^2\log\frac1h$.
+\item[\lean{ConfinementUpperBound} (Remark 2.7, Theorem 2.1).] For every $r\in(0,1)$ there is $C$
+such that for every $h\in(0,\frac12]$ some $u$ with $|u|\le r$ on $\partial B_1$ has
+$E_h(u)\le Ch^2\log\frac1h$.
+\item[\lean{CylinderUpperBound}, \lean{PushedSheetUpperBound} (Remark 2.7, Theorem 2.5).] The
+same, for the hypotheses of \lean{CylinderScaling}, resp.\ \lean{PushedSheetScaling}.
+\end{description}
+The upper bound of Theorem~2.3 is part of \lean{DirichletConeScaling}.
+
+\subsection{Competitors in $W^{2,2}$}
+
+\lean{StatementSobolev.lean} (namespace \lean{LogConfinementSobolev}) states the six lower bounds
+\lean{ConfinementSobolev}, \lean{ConfinementInterpolationSobolev}, \lean{ConfinedDiscSobolev},
+\lean{DirichletConeSobolev} (the lower bound of Theorem~2.3), \lean{CylinderSobolev},
+\lean{PushedSheetSobolev}, with the same hypotheses for $u\in W^{2,2}(B_1;\R^3)$. The energies are
+integrals with values in $[0,\infty]$.
+
+A competitor (\lean{IsW22Disk 1 u G H}) is a map $u:\R^2\to\R^3$ which is continuous on
+$\overline B_1$, together with functions $G_{\alpha i}=\partial_iu_\alpha$ and
+$H_{\alpha ij}=\partial_j\partial_iu_\alpha$ which are weak derivatives on $B_1$ and square
+integrable. The weak derivative is defined in the file by integration against smooth compactly
+supported test functions; the definition is a verbatim copy of \lean{HasWeakPartialDeriv} of
+DeGiorgi, as contained in \lean{rigidity}, and the proof checks that the two coincide. The
+conditions on $\partial B_1$ and at the centre are imposed pointwise; no trace operator is used.
+In two dimensions every function in $W^{2,2}(B_1)$ has a representative which is continuous on
+$\overline B_1$, and its restriction to $\partial B_1$ is the trace. So the class is
+$W^{2,2}(B_1;\R^3)$ with the boundary conditions in the sense of traces; this identification is
+standard and not formalized.
+
+\subsection{Three-dimensional elasticity}\label{sec:threed}
+
+By Remark~2.4 of the paper the bounds of Theorems~2.1, 2.2 and~2.3 can be extended to
+three-dimensional elasticity. The paper gives no details. The precise statements are in
+\lean{StatementThreeD.lean} (namespace \lean{LogConfinementThreeD}); they are the following.
+
+\medskip
+\noindent\textbf{Setting.} For $h>0$ let $I_h=(-\frac h2,\frac h2)$, and write
+$z=(z',z_3)\in\R^2\times\R$. The energy per unit thickness of $y\in W^{1,2}(B_1\times I_h;\R^3)$ is
+(\lean{energy3d})
+\[
+E^{3d}_h(y)=\frac1h\int_{B_1\times I_h}\dist^2(\nabla y,SO(3))\,dz,
+\]
+where $\dist^2(F,SO(3))=\inf\{|F-R|^2:R^TR=\Id,\ \det R=1\}$, with the Frobenius norm. As for $W^{2,2}$, a competitor is a map $y$ together with
+functions $\partial_ky_\alpha$ which are its weak derivatives; $y$ and $\nabla y$ are square
+integrable, and the energy is computed from $\nabla y$ and takes values in $[0,\infty]$.
+
+\medskip
+\noindent\textbf{Statements.} In each of the following cases there is $c>0$ such that
+\[
+E^{3d}_h(y)\ge c\,h^2\log\frac1h\qquad\text{for all }h\in(0,1]\text{ and all }y
+\text{ which satisfy the condition.}
+\]
+\begin{description}
+\item[\lean{Confinement3d} (Theorem 2.1).] Let $r\in(0,1)$. For some $a\in\R^3$,
+\[|y-a|\le r\qquad\text{on }\partial B_1\times I_h.\]
+The constant $c$ depends only on $r$, not on $a$.
+\item[\lean{ConfinedSheet3d} (Theorem 2.2).] Let $r\in(0,1)$.
+\[|y|\le r\qquad\text{almost everywhere in }B_1\times I_h.\]
+The constant $c$ depends only on $r$. Nothing is assumed on the boundary values.
+\item[\lean{DirichletCone3d} (Theorem 2.3).] Let $\Gamma$ be as in Theorem~2.3, of class $C^2$, with
+$|\Gamma|=|\Gamma'|=1$ and $\kappa_g\not\equiv0$, and let $L\ge0$.
+\[
+|y(z)-\Gamma(\theta)|\le L|z_3|\qquad\text{on }\partial B_1\times I_h,\quad
+z'=(\cos\theta,\sin\theta).
+\]
+The constant $c$ depends only on $\Gamma$ and $L$.
+\end{description}
+The condition in \lean{DirichletCone3d} prescribes $y=\Gamma$ on the midline
+$\partial B_1\times\{0\}$ of the lateral boundary, but not the normal: it admits
+$y=\Gamma(\theta)+z_3\beta(\theta,z_3)$ with any $|\beta|\le L$. The clamped data
+$y=\Gamma(\theta)+z_3\nu(\theta)$ of [CC], $\nu$ the unit normal of the cone, are the special case
+$\beta=\nu$, $L=1$.
+
+\medskip
+\noindent\textbf{Boundary conditions without traces.} In \lean{ConfinedSheet3d} the map $y$ and its
+weak derivatives are given on $B_1\times I_h$ only (\lean{IsW12Cyl}). In the other two statements $y$
+is defined on $\R^2\times I_h$, with weak derivatives there and $y,\nabla y\in L^2(B_2\times I_h)$
+(\lean{IsW12Slab}), and the condition is imposed on the outside:
+\begin{align*}
+|y(z)-a|&\le r&&\text{for almost every }z\in\R^2\times I_h\text{ with }|z'|\ge1,\\
+|y(z)-\Gamma(\theta(z'))|&\le L|z_3|&&\text{for almost every }z\in\R^2\times I_h\text{ with }|z'|\ge1,
+\end{align*}
+respectively, with $\theta(z')$ the polar angle of $z'$ (\lean{angle}). The energy sees only
+$B_1\times I_h$. This is equivalent to the condition on the trace of $y|_{B_1\times I_h}$. In one
+direction, the traces from the two sides coincide. In the other, extend $y$ by reflection and a
+cutoff, and for $|z'|>1$ replace the value by its projection onto the ball $\overline B_r(a)$,
+respectively $\overline B_{L|z_3|}(\Gamma(\theta))$; the projection is Lipschitz and does not change
+the trace. The equivalence is not formalized. The clamped data in the formalization of [CC] are
+treated in the same way.
+
+\medskip
+\noindent\textbf{Not included.} Theorem~2.5 is not part of Remark~2.4 and has no version here: its
+hypotheses contain $u(0)$, and maps in $W^{1,2}$ in three dimensions have no point values. The
+interpolation inequality~(2.1) and the upper bounds are stated only for plates.
+
+\subsection{Axioms}
+
+\lean{LogConfinement.lean} ends with \texttt{\#print axioms} for the ten statements for $C^2$
+competitors, the six for $W^{2,2}$ competitors, the three for three-dimensional elasticity and
+thirteen library theorems (Section~\ref{sec:library});
+each depends only on \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
+
+\section{The library theorems}\label{sec:library}
+
+The statements are proved in \lean{SupportLobe/StatementBridge.lean} and
+\lean{SupportLobe/StatementSobolevBridge.lean}, those for three-dimensional elasticity in
+\lean{ThreeD/StatementBridge.lean}, from the following theorems. Those for $C^2$
+competitors are stated for $u\in C^2(\R^2;\R^3)$, as triples of components, with the energies as
+lower integrals; only $u|_{B_1}$ enters. Namespace \lean{LogConfinement.SupportLobe} unless
+stated otherwise.
+
+\begin{description}
+\item[\lean{confinementInterpL1} (\lean{Interp.lean}).] The interpolation inequality (2.1) in
+$L^1$ form: if $\int_0^{2\pi}(|u(\cos\theta,\sin\theta)|-r)_+\,d\theta\le\varepsilon_0(r)$, then
+$S:=\|\dist(Du,O(2,3))\|_{L^2(B_1)}^2>0$ and $\|D^2u\|^2_{L^2(B_1)}\ge c\log\frac1S-K$.
+\item[\lean{confinementTheoremL1} (\lean{Interp.lean}).] Under the same hypothesis,
+$E_h(u)\ge c\,h^2\log\frac1h$; this form is used for Theorem~2.5 and for Sobolev competitors.
+\item[\lean{confinementTheorem} (\lean{Main.lean}, \lean{Confine.lean}).] Theorem~2.1.
+\item[\lean{confinementDisc} (\lean{Main.lean}).] Theorem~2.2 in a scaled form: if
+$|u|\le r$ on $B_R$ with $r\le qR$, $q<1$, then
+$\int_{B_R}|Du^TDu-\Id|^2+h^2|D^2u|^2\,dx\ge c(q)\,h^2\log\frac Rh$ for $h\in(0,R]$.
+\lean{ConfinedDiscScaling} is proved from \lean{ConfinementScaling} directly;
+\lean{confinementDiscS} (\lean{SobolevLower.lean}) is the same for Sobolev maps.
+\item[\lean{cylinderTheorem}, \lean{pushTheorem} (\lean{Main.lean}, \lean{Cylinder.lean},
+\lean{Push.lean}).] Theorem~2.5(i), (ii).
+\item[\lean{everyDirectrix} (\lean{ConeFromConfine.lean}).] Theorem~2.3, lower bound.
+\item[\lean{LogConfinement.Dirichlet.Directrix.upperBound} (\lean{Dirichlet/ConeNL.lean}).]
+Theorem~2.3, upper bound.
+\item[\lean{multiCircle_competitor} (\lean{UpperBound.lean}).] The competitor of Lemma~2.6 and
+Remark~2.7: for $N\ge2$ and $h\in(0,\frac12]$ a map of class $C^2$ which equals
+$\Gamma_N(\theta)=(N^{-1}\cos N\theta,N^{-1}\sin N\theta,(1-N^{-2})^{1/2})$ on $\partial B_1$,
+vanishes at $0$, takes values in $\{t\Gamma_N(\theta):0\le t\le1\}$, and has
+$E_h\le AN^2h^2\log\frac1h$ with a universal $A$.
+\item[\lean{windingLemma} (\lean{Winding.lean}).] Lemma~3.1, as stated in the paper. It is not
+used by the main theorems (see Section~\ref{sec:deviations}) and not listed in
+\lean{LogConfinement.lean}.
+\item[\lean{rim3}, \lean{disc3}, \lean{cone3_free} (namespace \lean{LogConfinement.ThreeD},
+\lean{ThreeD/Lower.lean}).] The three statements of Section~\ref{sec:threed}. In \lean{cone3_free}
+the distance of $y(z)$ from the curve $\Gamma$, instead of from the point $\Gamma(\theta)$, is at
+most $L|z_3|$.
+\end{description}
+The hypotheses of the library theorems are in \lean{SupportLobe/Defs.lean}, \lean{Cylinder.lean},
+\lean{Push.lean}, \lean{Dirichlet/Defs.lean} and \lean{UpperBound.lean}.
+
+\section{Structure of the proof}\label{sec:structure}
+
+Everything follows from \lean{confinementInterpL1}. Let $u\in C^2(\R^2;\R^3)$,
+$S=\|\dist(Du,O(2,3))\|^2_{L^2(B_1)}$, $H=\|D^2u\|^2_{L^2(B_1)}$, $\mu=\frac{1-r}5$,
+$\sigma=\min(\frac\mu9,\frac1{21})$, and let $\eta_\sigma$ be the window weight, $\eta_\sigma=1$ on
+$B_{1-9\sigma}$ and $\eta_\sigma=0$ outside $B_{1-\sigma}$. File names are relative to
+\lean{LogConfinement/SupportLobe/}.
+
+\begin{enumerate}
+\item \textbf{Cut-off.} $U=\chi u$ with $\chi=1$ on $B_{1-\sigma/4}$ and $\chi=0$ outside
+$B_{1-\sigma/8}$. Then $\|D^2U\|^2_{L^2(\R^2)}\le C(H+1)$, the mean of $|DU|^2$ on balls of radius
+$\varepsilon_m/2$ is bounded, and at the admissible scales $U_m=u_m$ on $B_{1-\sigma/2}$, so the
+lobe of $U_m$ is that of $u_m$.\\
+\lean{cutU}, \lean{exists_cutU_bounds}, \lean{exists_extension}, \lean{PmF_eq_of_eqOn},
+\lean{psiLobe_window_congr} (\lean{Extension.lean}, \lean{Mollified.lean}).
+\item \textbf{Sup bound.} $|u|\le200$ on the disk if $(1+H)S^{1/2}$ is small.\\
+\lean{conf_sup_bound}, \lean{sqU_le_of_small} (\lean{Confine.lean}, \lean{Interp.lean}).
+\item \textbf{The mollified map} $U_m=P_{[m,N)}U$, at points whose $\varepsilon_m/2$-neighbourhood
+lies in the disk: $|DU_m|^2\le4+2c\,4^mS$, $|DU_m^Tv|\le(1+(c\,4^mS)^{1/2})|v|$,
+$|U_m|\le\sup|U|$.\\
+\lean{normSq_gradU_PmF_le}, \lean{norm_matVec_gradU_PmF_le}, \lean{sqU_PmF_le}
+(\lean{Mollified.lean}).
+\item \textbf{The lobe.} $|U_m|\le r+2\mu$ for $1-9\sigma\le|x|\le1-\sigma$ (the $L^1$ error of
+the rim is absorbed by a Lipschitz argument). Hence the loop $\nabla\psi_{U_m}$ on every circle of
+this annulus winds once around $0$ outside $B_\mu$, and
+$\Lambda^b_{\eta_\sigma}(U_m)=2\pi$ at every scale with $\varepsilon_m\le\sigma/2$,
+$4^mS\le\tau_0$.\\
+\lean{norm_vecU_PmF_le_rim}, \lean{psiCircle_conf_b_eq}, \lean{exists_psiLobe_PmF_eq}; winding
+number: \lean{windingNumber_eq_one_of_near}; radial form of the lobe: \lean{psiLobe_window_eq}
+(\lean{Mollified.lean}, \lean{Winding.lean}, \lean{Lemmas.lean}).
+\item \textbf{Stokes and Gauss.} $\Lambda^b_{\eta_\sigma}(U_m)=\mathrm{Mem}+\mathrm{Ch}-\mathrm{Err}$
+with the test function $\varphi_m=\eta_\sigma\,\zeta(\nabla\psi_{U_m})\,w(U_m)$,
+$w(v)=\chi(Dv)(v\cdot\nu)^2$.\\
+\lean{psiLobe_split}; Stokes: \lean{ClampedCone.lobe_eq}; Gauss' formula for $\psi$:
+\lean{gauss_psi} (\lean{Scales.lean}, \lean{GaussPsi.lean}, \lean{GaussWeight.lean}).
+\item \textbf{Membrane and charge.}
+$|\mathrm{Mem}|\le C\,4^m(\|e\|_2+\|e\|_2^2)$,
+$|\mathrm{Ch}|\le C\sum_\alpha\|Q_m(U^\alpha)\|_{L^1}$.\\
+\lean{abs_memP_le} (with \lean{ClampedCone.Plate.abs_integral_mul_DetU_le}), \lean{abs_chP_le}
+(\lean{Scales.lean}).
+\item \textbf{Error of Gauss' formula.} With $V=\Var^B_m(DU)$ and $\Delta=\|e\|_2^2\le S$,
+\[
+|\mathrm{Err}|\le C\Big(4^m\Delta+16^m\Delta^2+4^m\Delta^{1/2}+4^m\!\int V^2+4^m\!\int V^{3/2}\Big).
+\]
+\lean{exists_abs_errP_le} (\lean{ScalesErr.lean}).
+\item \textbf{Moments of order $\frac32$.}
+$\sum_m\varepsilon_m^{-2}\int V_m^{3/2}\le C L\|D^2U\|^2$ if the mean of $|DU|^2$ on the balls is at
+most $L^2$.\\
+\lean{threehalf_moments} (\lean{ThreeHalf.lean}).
+\item \textbf{Counting.} Each admissible scale ($4^mS^{1/2}\le\tau$) has
+$\pi\le C\big(\sum_\alpha\|Q_m(U^\alpha)\|_{L^1}+4^m\int V_m^2+4^m\int V_m^{3/2}\big)$; summing with
+[CC, Theorem~4.5 and Lemma~4.6], $n\pi\le D(H+1)$ for $n$ admissible scales.\\
+\lean{pi_le_scale}, \lean{count_sum}, \lean{count_small}, \lean{count_large},
+\lean{confinementInterpL1} (with \lean{ClampedCone.car_spec}, \lean{second_moments},
+\lean{interp_of_count}) (\lean{Interp.lean}).
+\item \textbf{From the interpolation inequality to the energy} ([CC, Lemma~2.3]).\\
+\lean{confinementTheoremL1} (with \lean{ClampedCone.energy_of_interp}) (\lean{Interp.lean}).
+\item \textbf{Cone data.} A unit-speed closed curve of class $C^1$ and length $2\pi$ on $S^2$
+which is not a great circle lies in an open hemisphere, hence in a ball of radius $<1$ about a
+point other than the apex. $\kappa_g\not\equiv0$ iff $\Gamma$ is not a great circle
+$a\cos\theta+b\sin\theta$.\\
+\lean{exists_hemisphere}, \lean{exists_ball_of_not_greatCircle}, \lean{everyDirectrix}
+(\lean{Hemisphere.lean}, Mathlib only; \lean{ConeFromConfine.lean});
+\lean{Directrix.exists_kappaG_ne_zero_iff} (\lean{Dirichlet/Frame.lean}).
+\item \textbf{Indented sheets (the cylinder, the pushed sheet).}\\
+\lean{cyl_geom}, \lean{cyl_of_L1}, \lean{push_geom}, \lean{pushTheorem_of_L1}
+(\lean{Cylinder.lean}, \lean{Push.lean}).
+\item \textbf{Upper bound for the cone.}\\
+\lean{Directrix.upperBound}, from \lean{ClampedCone.nl_upper_bound_sharp}
+(\lean{Dirichlet/ConeNL.lean}).
+\item \textbf{Upper bounds by multiple circles.} The competitor $u_h=(1-\eta(x/h))\,y_c$ of
+[CC, Proposition~2.5], with an explicit constant: if $\kappa_g^2\le\kappa$, then
+$E_h(u_h)\le2\pi\kappa\,h^2\log\frac1h+A(1+\kappa)h^2$ (product rule for the cutoff, and
+$|D^2y_c(y)|^2=|y|^{-2}\kappa_g^2$). Its image lies in the cone over $\Gamma$. For the $N$-fold
+circle $\kappa_g^2=N^2-1$. The sheets of the statements are translates of this competitor:
+by $-\frac12e_3$ for Lemma~2.6, with the smallest $N$ such that $N^{-2}\le r-\frac12$; by
+$-(1-N^{-2})^{1/2}e_3$ for a rim in a smaller ball, with $N^{-1}\le r$; not translated for the
+cylinder ($N^{-1}\le r$) and the pushed sheet ($(1-N^{-2})^{1/2}\ge\ell$).\\
+\lean{energyN_uH_le}, \lean{uH_eq_smul}, \lean{mcDirectrix}, \lean{mcDirectrix_kappaG_sq},
+\lean{multiCircle_competitor} (\lean{UpperBound.lean}); \lean{exists_mc_sheet},
+\lean{confinedDiscUpperBound}, \dots\ (\lean{StatementBridge.lean}).
+\item \textbf{Sobolev competitors: approximation.} For $s<1$ the map $u(sx)/s$ has energy at most
+$s^{-2}E_h(u)$ on the unit disk and converges uniformly on $\overline B_1$ as $s\to1$; it is cut
+off and mollified. This gives maps $v$ of class $C^2$ with $|v-u|\le\eta$ on $\overline B_1$ and
+$E_h(v)\le(1+\eta)E_h(u)+\eta$ for all $h\in(0,1]$.\\
+\lean{exists_c2_approx} (with \lean{SobolevDisc.dilate}, \lean{exists_extension_of_ball},
+\lean{eventually_energyN_mol_le}; mollification and Young's inequality from
+\lean{ClampedCone/Sobolev}) (\lean{SobolevApprox.lean}).
+\item \textbf{Sobolev competitors: the theorems.} The approximating maps satisfy the boundary
+condition up to $\eta$. For a rim in a ball this is absorbed by the $L^1$ form of the theorem;
+for the cylinder and the pushed sheet by adding $2\eta|x|^2e_3$, which restores the condition on
+the heights, and a slightly larger radius. The cone by translation, the interpolation inequality
+by [CC, Lemma~2.3].\\
+\lean{confinementTheoremL1_all}, \lean{confinementTheoremS}, \lean{confinementInterpS},
+\lean{cylinderTheoremS}, \lean{pushTheoremS}, \lean{lowerBoundS_of_not_greatCircle}
+(\lean{SobolevLower.lean}).
+\end{enumerate}
+
+\subsection{Three-dimensional elasticity}
+
+The three bounds are reduced to Theorem~2.1 for plates (\lean{confinementTheorem}), with the plate
+map of [CC, Section~8]. Let $e=E^{3d}_h(y)$, let $\bar y$ be the thickness average of $y$, and
+$\omega_h$ a mollifier supported in $B_{h/2}$. File names are relative to
+\lean{LogConfinement/ThreeD/}.
+\begin{enumerate}
+\item \textbf{The plate map.} The map $u$ of [CC, Section~8] is smooth, differs from
+$\omega_h*\bar y$ by at most $Ch$, and by the rigidity estimate of Friesecke, James and M\"uller on
+cubes of side $h$,
+\[
+\int_{B_{1-2h}}\dist^2(Du,O(2,3))+h^2|D^2u|^2\,dx\le A\,e+B\,h^2 .
+\]
+\lean{plate_energy_le} (from \lean{ClampedCone.ThreeD.pointwise_bound}) (\lean{Plate.lean});
+\lean{plateMap_near} (\lean{PlateMap.lean}).
+\item \textbf{Reduction.} If moreover $|u-a|\le r+K(h+e^{1/2})$ on $\partial B_{1-2h}$ with $r<1$,
+then $e\ge c\,h^2\log\frac1h$ for small $h$: either $e$ is not small, or $u$, rescaled to $B_1$, has
+its rim in a ball of radius $\frac{1+r}2$, and Theorem~2.1 gives
+$A'e+B'h^2\ge c'h^2\log\frac1h$.\\
+\lean{lower_of_rim} (\lean{Plate.lean}).
+\item \textbf{The rim.} Let $\nu\in S^2$ and $g=\nu\cdot(\bar y-a)-r$, so that $g\le0$ outside
+$B_1$. For $|p|=1-2h$,
+\[
+(\omega_h*g)(p)\le C\Big(\int_{B_1\cap B_{5h}(p)}|\nabla g|^2\,dx\Big)^{1/2}.
+\]
+To see this, let $\chi$ be a radially decreasing cutoff, $\chi=1$ on $B_1$ and $\chi=0$ outside a
+slightly larger disk. At $p$ the functions $\omega_h*(\chi g)$ and $\omega_h*g$ coincide, at
+$p+3hp/|p|$ the first one vanishes, and along the segment between these points the derivative of
+$\chi$ contributes with a favourable sign, since $g\le0$ where it does not vanish. Let then $\chi$
+converge to the characteristic function of $B_1$; $\nabla g$ outside $B_1$ does not enter.
+Since $|F|^2\le6+2\dist^2(F,SO(3))$, the
+right-hand side is at most $C(h+e^{1/2})$. Taking the supremum over $\nu$ gives the bound for
+$|u-a|$.\\
+\lean{rim_le} (\lean{Rim.lean}); \lean{grad_near_rim}, \lean{plateMap_dir}, \lean{plateMap_rim}
+(\lean{PlateMap.lean}); \lean{rim3} (\lean{Lower.lean}).
+\item \textbf{Confined sheets.} No condition on the boundary is needed: $y$ is multiplied by a cutoff
+which is $1$ on $B_{1-h/2}$ and vanishes near $\partial B_1$. This changes neither
+$|y|\le r$ nor the energy on $B_{1-h}\times I_h$, which is all that enters in the first step, and
+$|\omega_h*\bar y|\le r$.\\
+\lean{hyp_cut}, \lean{cutD_eq} (\lean{Cutoff.lean}); \lean{ybar_dir_le} (\lean{PlateMap.lean});
+\lean{disc3} (\lean{Lower.lean}).
+\item \textbf{Cone data.} $\Gamma$ lies in a ball of radius $\rho<1$, hence for $|z'|\ge1$ the values
+of $y$ lie in a ball of radius $\rho+Lh/2$, which is at most $\frac{1+\rho}2$ for small $h$.\\
+\lean{cone3_near}, \lean{cone3_free} (\lean{Lower.lean}).
+\item \textbf{All $h\in(0,1]$.} The hypotheses are inherited by thinner sheets $B_1\times I_{h'}$,
+$h'<h$, and $h'E^{3d}_{h'}(y)\le hE^{3d}_h(y)$.\\
+\lean{energy3_all_h} (with \lean{ClampedCone.lower_all_h}) (\lean{Lower.lean}).
+\end{enumerate}
+
+\section{Deviations from the paper}\label{sec:deviations}
+
+The formal proof follows Section~4 of the paper, with the following differences.
+\begin{itemize}
+\item \textbf{Finest scale.} As in the formalization of [CC], the iterated mollification stops at
+a finest index $N$, chosen above the admissible scales; $U\in C^2_c$ is not smoothed beforehand.
+\item \textbf{A cut-off instead of a circle.} The lobe functional is taken with the radial cut-off
+$\eta_\sigma$, i.e.\ as an average over the circles $\partial B_\rho$,
+$1-9\sigma\le\rho\le1-\sigma$, and the winding number is computed on each of them. Stokes' formula
+is then an integration by parts on $\R^2$.
+\item \textbf{The winding lemma} is formalized as stated (\lean{windingLemma}), but the main
+theorems apply its argument (\lean{windingNumber_eq_one_of_near}) directly to the mollified map on
+each circle of the cut-off.
+\item \textbf{The modulus of $U_m$.} The paper integrates along rays and averages. Here
+$(|U_m|-r-\mu-\sigma)_+$ is shown to have small integral on balls (rays, polar coordinates) and to
+be $2$-Lipschitz, which gives the pointwise bound.
+\item \textbf{The sup bound} $|u|\le200$ is proved with the one-dimensional Sobolev inequality
+along rays and circles, instead of Ladyzhenskaya's and Morrey's inequalities.
+\item \textbf{The metric.} That the metric $g=DU^TDU$ is controlled by $M$ is used in the form of the
+pointwise bound $|g_{ij}-\delta_{ij}|\le3e(3+e)$ with $e=\chi\,\dist(DU,O(2,3))$, as in the
+formalization of [CC]. On paper $g-\Id$ is split into a part which is small in $L^2$ and one which is
+small in $L^1$ ([CC, Section~7.2]).
+\item \textbf{The cut-off of $u$.} As in the paper, $u$ is not extended across $\partial B_1$ but
+truncated, $U=\chi u$. Only the numbers differ: here $\chi=1$ on $B_{1-\sigma/4}$ and $\chi=0$ outside
+$B_{1-\sigma/8}$, and the admissible scales satisfy $\varepsilon_m\le\sigma/2$ instead of
+$\varepsilon_m\le\mu$. The test functions are supported in
+$B_{1-\sigma}$ and the mollification at the admissible scales moves by at most $\sigma/4$, so the
+lobe, the slope and the modulus of $U_m$ and the metric are those of $u$ there
+(\lean{PmF_eq_of_eqOn}, \lean{psiLobe_window_congr}). The bending of $U$ and the averages of $|DU|^2$ are
+bounded as in the paper (\lean{exists_extension}).
+\item \textbf{Moments of order $\frac32$.} The proof of [CC, Lemma~4.6] is repeated with the
+exponent $\frac32$ (\lean{ThreeHalf.lean}); the formalization of [CC] states the lemma only for the
+exponent $2$.
+\item \textbf{Upper bounds.} The paper states Lemma~2.6 with $u_h\in C^\infty$; the competitor of
+the formalization is of class $C^2$, since the directrices of the formalization of [CC] are of
+class $C^2$.
+\item \textbf{Sobolev competitors.} The paper states the theorems on $W^{2,2}(B_1;\R^3)$ with the
+boundary condition in the sense of traces. Here each competitor is given by its continuous
+representative; the approximation by maps of class $C^2$ is done by dilation and mollification and
+needs neither a trace theorem nor an extension operator.
+\end{itemize}
+
+\section{What is used from the dependencies}
+
+From [CC] (package \lean{clampedcone}): the iterated mollification, the Carleson bound for the
+created charge (\lean{car_spec}), the second moments of the local variance
+(\lean{second_moments}), the counting step (\lean{interp_of_count}), the equivalence of the
+interpolation inequality and the energy bound (\lean{energy_of_interp}), the membrane identity,
+Stokes' formula for the lobe (\lean{lobe_eq}), the upper bound for the cone
+(\lean{nl_upper_bound_sharp}), and the Sobolev mollification tools. For three-dimensional
+elasticity: the plate map (\lean{ThreeD.uM}) with its pointwise estimate
+(\lean{ThreeD.pointwise_bound}), which contains the application of the rigidity estimate, the
+thickness average and its weak derivatives, and the extension of a bound from small $h$ to all
+$h\in(0,1]$ (\lean{lower_all_h}).
+
+From \lean{rigidity}, for Sobolev competitors, only the Sobolev part:
+\begin{itemize}
+\item from DeGiorgi: the weak derivative \lean{HasWeakPartialDeriv} (the definition used in
+\lean{StatementSobolev.lean} and \lean{StatementThreeD.lean}) and
+\lean{HasWeakPartialDeriv.of_contDiff}; the $W^{1,p}$ witnesses
+\lean{MemW1pWitness} and their rescaling to the unit ball \lean{MemW1pWitness.rescale_to_unitBall};
+the mollification \lean{normedConvolution} with the kernels \lean{shrinkingBump}, the identity
+\lean{convolution_fderiv_eq_convolution_weakPartial_univ} (the derivative of the mollification is
+the mollification of the weak derivative) and the convergence of mollifications in $L^p$
+(\lean{tendsto_eLpNorm_normedConvolution_sub});
+\item from \lean{rigidity} itself (\lean{Sobolev/SecondOrder.lean}): second weak derivatives
+\lean{HasWeakHessian} and the sum rule \lean{hasWeakPartialDeriv_add}.
+\end{itemize}
+For three-dimensional elasticity the key import is the rigidity estimate of Friesecke, James and
+M\"uller, \lean{Rigidity.FJMAffine.fjm_rotation} (\lean{Rigidity/FJMAffine.lean}): for every
+$y\in W^{1,2}(\Omega;\R^n)$, $\Omega$ a bounded connected Lipschitz set, there is $Q\in SO(n)$ with
+$\int_\Omega|\nabla y-Q|^2\,dx\le C\int_\Omega\dist^2(\nabla y,SO(n))\,dx$, where $C$ depends only on $n$
+and on the Lipschitz constants of $\Omega$. It is used through \lean{clampedcone}, which applies it
+on cubes of side $h$, with a constant independent of $h$ (\lean{ThreeD.fjm_on_Qc}, in
+\lean{ClampedCone/ThreeD/Part3.lean}), together with the thickness average
+(\lean{Sobolev/ThicknessAverage.lean}).
+The theorems on plates do not use the rigidity estimate.
+
+\section{Files}
+
+\begin{itemize}
+\item \lean{LogConfinement/StatementSmooth.lean}, \lean{LogConfinement/StatementSobolev.lean},
+\lean{LogConfinement/StatementThreeD.lean}: the statements (Mathlib only).
+\item \lean{LogConfinement/SupportLobe/}:
+  \begin{itemize}
+  \item the proofs of the statements: \lean{StatementBridge.lean} ($C^2$),
+  \lean{StatementSobolevBridge.lean}, \lean{SobolevDefs.lean}, \lean{SobolevApprox.lean},
+  \lean{SobolevLower.lean} ($W^{2,2}$);
+  \item the hypotheses of the library theorems: \lean{Defs.lean};
+  \item the interpolation inequality: \lean{Extension.lean}, \lean{Mollified.lean},
+  \lean{Scales.lean}, \lean{ScalesErr.lean}, \lean{ThreeHalf.lean}, \lean{Interp.lean};
+  \item Gauss' formula for $\psi$: \lean{GaussPsi.lean}, with the smooth normal and the cut-off of
+  \lean{GaussWeight.lean};
+  \item winding numbers: \lean{WindingNumber.lean} (the definition by the angle form),
+  \lean{Winding.lean} (the winding lemma); the radial form of the lobe functional:
+  \lean{Lemmas.lean};
+  \item the field \lean{conf_b}, the sup bound and the reductions to the $L^1$ form:
+  \lean{Confine.lean};
+  \item the consequences: \lean{Main.lean}, \lean{Cylinder.lean}, \lean{Push.lean},
+  \lean{Hemisphere.lean}, \lean{ConeFromConfine.lean};
+  \item the upper bounds by multiple circles: \lean{UpperBound.lean}.
+  \end{itemize}
+\item \lean{LogConfinement/Dirichlet/}: the objects of the cone theorem (\lean{Defs.lean}:
+\lean{Directrix}, \lean{AdmissibleD}, \lean{LowerBound}; \lean{Frame.lean}); the upper bound
+(\lean{ConeNL.lean}, \lean{Angular.lean}); polar coordinates, the window weight and integrals over
+circles and annuli (\lean{Polar.lean}, \lean{PolarInt.lean}, \lean{Circle1D.lean},
+\lean{CircleBounds.lean}); and $\dist^2(F,O(2,3))\le C|F^TF-\Id|^2$ (\lean{SecondEnergy.lean}).
+\item \lean{LogConfinement/ThreeD/}: three-dimensional elasticity. \lean{Rim.lean} (the estimate at the
+rim), \lean{Plate.lean} (the plate energy and the reduction to plates), \lean{PlateMap.lean} (the
+values of the plate map near the rim), \lean{Cutoff.lean}, \lean{Lower.lean} (the theorems),
+\lean{StatementBridge.lean} (the proofs of the statements).
+\end{itemize}
+
+\end{document}
